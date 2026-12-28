@@ -77,7 +77,7 @@ class Keyboard:
 
 def start_echo():
     subprocess.run(["adb", "logcat", "-c"])
-    adb("am", "start", "-W", "--activity-clear-task", "--activity-new-task", "-n", f"{PKG}/.EchoActivity")
+    adb("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.EchoActivity")
     for _ in range(40):
         time.sleep(0.5)
         if "ready" in echo():
@@ -147,14 +147,31 @@ def repeats(key):
 
 API = int(adb("getprop", "ro.build.version.sdk"))
 ime = adb("settings", "get", "secure", "default_input_method")
-adb("settings", "put", "secure", "enabled_accessibility_services", SERVICE)
-adb("settings", "put", "secure", "accessibility_enabled", "1")
 adb("input", "keyevent", "KEYCODE_WAKEUP", check=False)
 adb("wm", "dismiss-keyguard", check=False)
-time.sleep(3)
-if "RemapService" not in adb("dumpsys", "accessibility"):
-    print("::error::The accessibility service did not start")
-    sys.exit(1)
+
+
+def service_bound():
+    state = adb("dumpsys", "accessibility")
+    bound = state.partition("Bound services:")[2].partition("Enabled services:")[0]
+    return "karabiner" in bound
+
+
+for attempt in range(30):
+    if attempt % 10 == 0:
+        # A freshly booted system may still be starting, so ask again if nothing happens.
+        adb("settings", "put", "secure", "enabled_accessibility_services", SERVICE)
+        adb("settings", "put", "secure", "accessibility_enabled", "1")
+    time.sleep(2)
+    if service_bound():
+        break
+else:
+    state = adb("dumpsys accessibility | grep -iE 'services|enabled|karabiner' | cut -c1-300 | head -20")
+    log = subprocess.run("adb logcat -d | grep -iE 'karabiner|AccessibilityManagerS|AccessibilityUserS' | tail -20",
+                         shell=True, capture_output=True, text=True).stdout
+    raise RuntimeError("the accessibility service did not start\n"
+                       + adb("settings", "get", "secure", "enabled_accessibility_services") + "\n" + state + "\n" + log)
+time.sleep(2)
 
 usb = Keyboard("e2e usb keyboard", "usb", 1)
 case("plain typing", usb, "a b c", text_is("abc"))
