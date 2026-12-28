@@ -8,11 +8,26 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
+import traceback
 
 PKG = "dev.andkarabiner.app"
 SERVICE = f"{PKG}/{PKG}.RemapService"
 SCAN = dict(tab=15, caps=58, shift=42, a=30, b=48, c=46, h=35, i=23, j=36, k=37, l=38, m=50, n=49, v=47, z=44, x=45, q=16)
+
+
+def annotate(level, title, text):
+    text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+    print(f"::{level} title={title}::{text}", flush=True)
+
+
+def report_crash(kind, value, tb):
+    traceback.print_exception(kind, value, tb)
+    annotate("error", "e2e crashed", "".join(traceback.format_exception(kind, value, tb))[-3000:])
+
+
+sys.excepthook = report_crash
 
 
 def adb(*args, check=True):
@@ -24,8 +39,9 @@ def adb(*args, check=True):
 
 class Keyboard:
     def __init__(self, name, bus, product):
+        self.errors = tempfile.TemporaryFile("w+")
         self.proc = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE,
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                                     stdout=self.errors, stderr=self.errors, text=True)
         # UI_SET_EVBIT = 100 (EV_KEY = 1), UI_SET_KEYBIT = 101
         self.send(command="register", name=name, vid=0x1234, pid=product, bus=bus,
                   configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": list(range(1, 128))}])
@@ -34,7 +50,8 @@ class Keyboard:
             if name in adb("dumpsys", "input"):
                 break
         else:
-            raise RuntimeError(f"keyboard {name} did not appear")
+            self.errors.seek(0)
+            raise RuntimeError(f"keyboard {name} did not appear; uinput exit={self.proc.poll()} output={self.errors.read()[-1500:]}")
         time.sleep(1.5)
 
     def send(self, **command):
@@ -59,7 +76,6 @@ class Keyboard:
 
 
 def start_echo():
-    adb("am", "force-stop", f"{PKG}.none", check=False)
     subprocess.run(["adb", "logcat", "-c"])
     adb("am", "start", "-W", "--activity-clear-task", "--activity-new-task", "-n", f"{PKG}/.EchoActivity")
     for _ in range(40):
@@ -68,7 +84,8 @@ def start_echo():
             time.sleep(1.5)
             subprocess.run(["adb", "logcat", "-c"])
             return
-    raise RuntimeError("EchoActivity did not get focus: " + adb("dumpsys window | grep mCurrentFocus", check=False))
+    raise RuntimeError("EchoActivity did not get focus: " + adb("dumpsys window | grep mCurrentFocus", check=False)
+                       + subprocess.run(["adb", "logcat", "-d", "-t", "30", "*:E"], capture_output=True, text=True).stdout[-2000:])
 
 
 def echo():
@@ -77,9 +94,12 @@ def echo():
 
 
 failures = []
+total = 0
 
 
 def case(name, keyboard, script, check):
+    global total
+    total += 1
     start_echo()
     keyboard.play(script)
     time.sleep(1)
@@ -90,7 +110,7 @@ def case(name, keyboard, script, check):
     print(("FAIL " if problem else "ok   ") + name)
     if problem:
         failures.append(name)
-        print(f"::error title=e2e API {API}: {name}::{problem} | keys={keys} text={texts}")
+        annotate("error", f"e2e API {API} - {name}", f"{problem} | keys={keys} text={texts}")
 
 
 def exact(*expected):
@@ -166,5 +186,5 @@ if API >= 36:
 if adb("settings", "get", "secure", "default_input_method") != ime:
     failures.append("input method changed")
     print("::error::The selected keyboard app was changed")
-print(f"::notice title=e2e API {API}::{len(failures)} failures; keyboard app in use: {ime}")
+annotate("notice", f"e2e API {API}", f"{len(failures)} of {total} failed; keyboard app in use: {ime}")
 sys.exit(1 if failures else 0)
