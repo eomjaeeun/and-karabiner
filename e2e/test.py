@@ -102,11 +102,20 @@ def case(name, keyboard, script, check):
     total += 1
     start_echo()
     keyboard.play(script)
-    time.sleep(1)
-    lines = echo()
-    keys = [l[4:] for l in lines if l.startswith("key ")]
-    texts = [l[6:-1] for l in lines if l.startswith("text ")]
-    problem = check(keys, texts[-1] if texts else "")
+    problem = "first look"
+    started = time.time()
+    while True:
+        # Look again after a success too: an unwanted event may arrive late.
+        time.sleep(1)
+        lines = echo()
+        keys = [l[4:] for l in lines if l.startswith("key ")]
+        texts = [l[6:-1] for l in lines if l.startswith("text ")]
+        previous, problem = problem, check(keys, texts[-1] if texts else "")
+        waited = time.time() - started
+        if waited > 10 or (not problem and not previous):
+            break
+    if not problem and waited > 4:
+        annotate("warning", f"e2e API {API} - {name}", f"passed, but events took up to {waited - 1:.0f} s to arrive")
     print(("FAIL " if problem else "ok   ") + name)
     if problem:
         failures.append(name)

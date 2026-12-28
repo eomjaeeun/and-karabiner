@@ -1,0 +1,106 @@
+# &karabiner
+
+외부 블루투스·USB 키보드의 키를 [Karabiner-Elements](https://karabiner-elements.pqrs.org/)의 `complex_modifications` JSON으로 바꾸는 Android 앱입니다. 루팅이 필요 없고, 쓰던 키보드 앱(삼성 키보드, Gboard 등)을 바꾸지 않습니다.
+
+> Karabiner-Elements 프로젝트와 관련이 없는 독립 구현입니다. An independent project, not affiliated with or endorsed by Karabiner-Elements.
+
+**Android 13 이상**이 필요합니다.
+
+## 설치
+
+1. [Actions](../../actions/workflows/build.yml)의 최신 성공 실행에서 `andkarabiner-apk`를 받아 압축을 풉니다. GitHub 로그인이 필요합니다.
+2. `andkarabiner.apk`를 기기에 설치합니다.
+3. 앱을 열고 **접근성 설정 열기**를 눌러 `&karabiner`를 켭니다. 스위치가 막혀 있으면 앱 정보 화면의 메뉴에서 **제한된 설정 허용**을 먼저 누릅니다.
+4. 앱의 **물리적 키보드 설정 열기**에서 키보드 레이아웃으로 **Caps Lock을 Ctrl로 (&karabiner)** 를 고릅니다. Caps Lock 규칙을 쓸 때만 필요합니다.
+
+4번을 건너뛰면 Caps Lock을 누를 때마다 Android가 대문자 상태를 바꿉니다. 앱이 이를 보정하지만, 보정된 글자는 키보드 앱을 거치지 않아 한글이 조합되지 않습니다.
+
+## 기본 규칙
+
+| 입력 | 결과 |
+|---|---|
+| Tab 단독 | Tab |
+| Tab + I / J / K / L | ↑ / ← / ↓ / → |
+| Tab + N / M | Backspace / Forward Delete |
+| Caps Lock 단독 | Escape |
+| Caps Lock + 다른 키 | Ctrl + 그 키 |
+
+Tab을 1초 이상 눌렀다 떼면 아무것도 입력되지 않습니다(Karabiner의 `to_if_alone` 기본값). Alt·Ctrl·Meta와 함께 누른 Tab은 바꾸지 않으므로 Alt+Tab이 그대로 작동합니다. 전체 내용은 [default_profile.json](engine/src/main/resources/default_profile.json)에 있습니다.
+
+## 지원하는 JSON
+
+`karabiner.json` 전체(선택된 프로파일), `{"title", "rules"}` 파일, 규칙 배열, 규칙 하나를 가져올 수 있습니다.
+
+| | 지원 | 지원하지 않음 |
+|---|---|---|
+| manipulator | `basic` | `mouse_*` |
+| `from` | `key_code`, `consumer_key_code`, `any`, `modifiers`, `simultaneous`, `simultaneous_options` | `pointing_button`, Apple 전용 키 |
+| 출력 시점 | `to`, `to_if_alone`, `to_if_held_down`, `to_after_key_up`, `to_delayed_action` | `to_if_other_key_pressed` |
+| 출력 내용 | `key_code`, `consumer_key_code`, `from_event`, `set_variable`, `modifiers`, `lazy`, `repeat`, `halt`, `conditions` | `shell_command`, `select_input_source`, `mouse_key`, `sticky_modifier`, `software_function`, 수식(`expression`), `caps_lock` 켜기 |
+| 조건 | `variable_*`, `device_*`, `device_exists_*`, `frontmost_application_*` | `input_source_*`, `keyboard_type_*`, `event_changed_*`, `expression_*` |
+
+- 지원하지 않거나 잘못된 항목이 있는 manipulator는 통째로 제외하고, JSON 위치와 이유를 화면에 표시합니다.
+- `command`는 Android의 Meta 키, `option`은 Alt 키입니다.
+- `frontmost_application_*`은 Android 패키지 이름(예: `com.termux`)과 비교합니다.
+- `hold_down_milliseconds`는 경고를 표시하고 무시합니다.
+- 변수와 수정자 상태는 키보드마다 따로 관리합니다. Karabiner는 모든 키보드가 공유합니다.
+
+## 알아둘 제약
+
+- **입력창이 활성일 때만 바꾼 키를 보낼 수 있습니다.** 웹페이지 본문처럼 입력창이 없는 곳에서는 방향키만 전달되고 Tab, Escape, Backspace 등은 전달되지 않습니다. 전달하지 못한 횟수는 로그 탭에 표시됩니다. 레이아웃을 설정했다면 Caps Lock + 키 조합은 원래 이벤트 그대로 지나가므로 이 제약을 받지 않습니다.
+- **바꾼 키는 키보드 앱을 거치지 않습니다.** 한글 조합 중에 Tab + N을 누르면 자모가 아니라 글자 단위로 지워질 수 있습니다. 바꾸지 않은 키는 평소처럼 키보드 앱을 거칩니다.
+- **글자 키에 `simultaneous`를 쓰면** 그 키는 잠시 대기한 뒤 키보드 앱을 거치지 않고 입력되어 한글이 조합되지 않습니다.
+- 스마트폰 화면 키보드, 볼륨·전원 버튼, 헤드셋 버튼, 게임패드, 숫자패드만 있는 키보드는 바꾸지 않습니다.
+- 스캔 코드가 [키 표](engine/src/main/kotlin/dev/andkarabiner/engine/Keys.kt)에 없는 특수 키는 그대로 둡니다.
+
+## 검증 상태
+
+푸시할 때마다 [Actions](../../actions/workflows/build.yml)에서 자동으로 검사합니다.
+
+**에뮬레이터에서 실행해 확인합니다** (Android 13과 16, 가상 USB 키보드, Gboard, 일반 입력창):
+
+- 기본 규칙의 Tab 단독·레이어, Caps Lock 단독·Ctrl 조합(전체 선택, 복사, 붙여넣기, Ctrl+Shift+Z)
+- 원래 Tab·글자 이벤트가 앱에 전달되지 않는지, 방향키 반복, 빠른 연속 입력, 키보드 재연결
+- 내장 키보드가 바뀌지 않는지(Android 16만), 선택된 키보드 앱이 그대로인지
+
+**단위 테스트로만 확인합니다:** JSON 해석, `simultaneous`, `to_if_held_down`, `to_delayed_action`, 장치·앱 조건, 레이아웃을 적용한 상태의 Caps Lock
+
+**아직 확인하지 못했습니다:**
+
+- 실제 기기와 실제 블루투스·USB 키보드, 삼성 기기와 삼성 키보드, Samsung DeX
+- Chrome, Termux
+- 한글 조합 중의 동작
+- 시스템 설정에서 Caps Lock 레이아웃을 선택했을 때의 동작
+- 입력창이 없는 화면에서의 방향키 전달
+- 앱 설정 화면의 모양과 조작
+
+## 개인정보
+
+앱에 인터넷 권한이 없습니다. 키 입력은 기기 안에서만 처리하고 저장하지 않습니다. 로그 탭의 기록은 직접 켤 때만 메모리에 남습니다.
+
+## 빌드
+
+GitHub에 푸시하면 [Actions](.github/workflows/build.yml)가 단위 테스트, APK 빌드, 에뮬레이터 테스트를 실행합니다. 로컬에서는 JDK 17과 Android SDK 36이 필요합니다.
+
+```bash
+./gradlew :engine:test :app:assembleRelease
+```
+
+서명 키를 등록하지 않으면 빌드마다 다른 디버그 키로 서명되어, 새 버전을 설치하기 전에 기존 앱을 지워야 합니다. 계속 업데이트하려면 저장소 Secrets에 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`를 등록하세요. `v`로 시작하는 태그를 푸시하면 테스트를 통과한 APK가 Releases에 올라갑니다.
+
+## 구조
+
+| 위치 | 역할 |
+|---|---|
+| `engine/…/ConfigParser.kt` | Karabiner JSON 읽기와 검사 |
+| `engine/…/Engine.kt` | 규칙 평가 (Android에 의존하지 않음) |
+| `app/…/Keyboards.kt` | 외부 키보드 식별 |
+| `app/…/RemapService.kt` | 키 이벤트 수신과 소비 |
+| `app/…/KeySender.kt` | 바꾼 키 전달 |
+| `e2e/test.py` | 가상 USB 키보드로 하는 종단 테스트 |
+
+기존 프로젝트 조사와 설계 근거는 [docs/research.md](docs/research.md)에 있습니다.
+
+## 라이선스
+
+아직 정하지 않았습니다. 다른 프로젝트에서 가져온 코드는 Gradle 래퍼(Apache-2.0)뿐입니다.
