@@ -119,7 +119,7 @@ class EngineTest {
     }
 
     @Test fun `shift released while a key is pending still applies`() {
-        Harness(simultaneous).down("left_shift", "j").up("left_shift").wait(60).up("j")
+        Harness(simultaneous.replace(""""simultaneous":""", """"modifiers":{"optional":["any"]},"simultaneous":""")).down("left_shift", "j").up("left_shift").wait(60).up("j")
             .expect("=+left_shift", "=-left_shift", "+j/left_shift", "-j")
     }
 
