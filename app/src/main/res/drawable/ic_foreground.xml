@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A key cap with two arrows: one key in, another out. -->
+    <path
+        android:pathData="M36,32h36a6,6 0 0 1 6,6v32a6,6 0 0 1 -6,6h-36a6,6 0 0 1 -6,-6v-32a6,6 0 0 1 6,-6z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M42,47h22M58,41l6,6l-6,6M66,62h-22M50,56l-6,6l6,6"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

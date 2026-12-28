@@ -1,0 +1,6 @@
+# Turns Caps Lock (scan code 58) into Ctrl before the system can toggle its Caps Lock state.
+# Everything else comes from the keyboard's own layout. The accessibility service still recognises
+# the physical key by its scan code, so rules written for caps_lock keep working.
+type OVERLAY
+
+map key 58 CTRL_LEFT

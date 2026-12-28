@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""End-to-end test: types on a virtual USB keyboard and checks what another app's text field receives.
+
+Needs a running emulator (or device) with the debug APK installed, adb on PATH and Python 3. The keyboard is created
+with Android's own `uinput` shell command, so to the system it is an external USB keyboard like any other.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+PKG = "dev.andkarabiner.app"
+SERVICE = f"{PKG}/{PKG}.RemapService"
+SCAN = dict(tab=15, caps=58, shift=42, a=30, b=48, c=46, h=35, i=23, j=36, k=37, l=38, m=50, n=49, v=47, z=44, x=45, q=16)
+
+
+def adb(*args, check=True):
+    r = subprocess.run(["adb", "shell", *args], capture_output=True, text=True)
+    if check and r.returncode:
+        raise RuntimeError(f"adb shell {' '.join(args)}: {r.stdout}{r.stderr}")
+    return r.stdout.strip()
+
+
+class Keyboard:
+    def __init__(self, name, bus, product):
+        self.proc = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        # UI_SET_EVBIT = 100 (EV_KEY = 1), UI_SET_KEYBIT = 101
+        self.send(command="register", name=name, vid=0x1234, pid=product, bus=bus,
+                  configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": list(range(1, 128))}])
+        for _ in range(20):
+            time.sleep(0.5)
+            if name in adb("dumpsys", "input"):
+                break
+        else:
+            raise RuntimeError(f"keyboard {name} did not appear")
+        time.sleep(1.5)
+
+    def send(self, **command):
+        self.proc.stdin.write(json.dumps({"id": 1, **command}) + "\n")
+        self.proc.stdin.flush()
+
+    def play(self, script):
+        """`+x` presses, `-x` releases, `x` taps, a number waits that many milliseconds."""
+        self.send(command="updateTimeBase") if API >= 35 else None
+        for word in script.split():
+            if word.isdigit():
+                time.sleep(int(word) / 1000)
+                continue
+            steps = [(word[1:], 1)] if word[0] == "+" else [(word[1:], 0)] if word[0] == "-" else [(word, 1), (word, 0)]
+            for key, value in steps:
+                self.send(command="inject", events=[1, SCAN[key], value, 0, 0, 0])
+                time.sleep(0.04)
+
+    def close(self):
+        self.proc.stdin.close()
+        self.proc.wait(10)
+
+
+def start_echo():
+    adb("am", "force-stop", f"{PKG}.none", check=False)
+    subprocess.run(["adb", "logcat", "-c"])
+    adb("am", "start", "-W", "--activity-clear-task", "--activity-new-task", "-n", f"{PKG}/.EchoActivity")
+    for _ in range(40):
+        time.sleep(0.5)
+        if "ready" in echo():
+            time.sleep(1.5)
+            subprocess.run(["adb", "logcat", "-c"])
+            return
+    raise RuntimeError("EchoActivity did not get focus: " + adb("dumpsys window | grep mCurrentFocus", check=False))
+
+
+def echo():
+    out = subprocess.run(["adb", "logcat", "-d", "-v", "raw", "-s", "Echo:I"], capture_output=True, text=True).stdout
+    return [line for line in out.splitlines() if line and not line.startswith("---------")]
+
+
+failures = []
+
+
+def case(name, keyboard, script, check):
+    start_echo()
+    keyboard.play(script)
+    time.sleep(1)
+    lines = echo()
+    keys = [l[4:] for l in lines if l.startswith("key ")]
+    texts = [l[6:-1] for l in lines if l.startswith("text ")]
+    problem = check(keys, texts[-1] if texts else "")
+    print(("FAIL " if problem else "ok   ") + name)
+    if problem:
+        failures.append(name)
+        print(f"::error title=e2e API {API}: {name}::{problem} | keys={keys} text={texts}")
+
+
+def exact(*expected):
+    return lambda keys, text: None if keys == list(expected) else f"expected keys {list(expected)}"
+
+
+def text_is(expected):
+    return lambda keys, text: None if text == expected else f"expected text {expected!r}"
+
+
+def both(*checks):
+    return lambda keys, text: next((p for p in (c(keys, text) for c in checks) if p), None)
+
+
+def tapped(key, mods=""):
+    return [f"{key} down [{mods}]", f"{key} up [{mods}]"]
+
+
+def lacks(*names):
+    return lambda keys, text: next((f"{n} must not reach the app" for n in names if any(k.startswith(n + " ") for k in keys)), None)
+
+
+def has(*expected):
+    return lambda keys, text: next((f"missing {e!r}" for e in expected if e not in keys), None)
+
+
+def repeats(key):
+    def check(keys, text):
+        count = sum(k.startswith(f"{key} repeat") for k in keys)
+        ends = keys and keys[0].startswith(f"{key} down") and keys[-1].startswith(f"{key} up")
+        return None if 5 <= count <= 25 and ends else f"expected {key} to repeat, got {count}"
+    return check
+
+
+API = int(adb("getprop", "ro.build.version.sdk"))
+ime = adb("settings", "get", "secure", "default_input_method")
+adb("settings", "put", "secure", "enabled_accessibility_services", SERVICE)
+adb("settings", "put", "secure", "accessibility_enabled", "1")
+adb("input", "keyevent", "KEYCODE_WAKEUP", check=False)
+adb("wm", "dismiss-keyguard", check=False)
+time.sleep(3)
+if "RemapService" not in adb("dumpsys", "accessibility"):
+    print("::error::The accessibility service did not start")
+    sys.exit(1)
+
+usb = Keyboard("e2e usb keyboard", "usb", 1)
+case("plain typing", usb, "a b c", text_is("abc"))
+case("tab alone", usb, "tab", exact(*tapped("TAB")))
+case("tab layer arrows", usb, "a b +tab j l i k -tab",
+     both(has(*tapped("DPAD_LEFT"), *tapped("DPAD_RIGHT"), *tapped("DPAD_UP"), *tapped("DPAD_DOWN")), lacks("TAB", "I", "J", "K", "L"), text_is("ab")))
+case("tab layer backspace", usb, "a b c 300 +tab n -tab", both(has(*tapped("DEL")), lacks("TAB", "N"), text_is("ab")))
+case("tab layer forward delete", usb, "a b c 300 +tab j j m -tab", both(has(*tapped("FORWARD_DEL")), text_is("ac")))
+case("arrow repeat", usb, "+tab +j 1000 -j -tab", repeats("DPAD_LEFT"))
+case("caps alone", usb, "caps", exact(*tapped("ESCAPE")))
+case("no stray capitals after caps", usb, "caps a", text_is("a"))
+usb.play("caps")
+case("caps + a, c, v copies and pastes", usb, "a b 300 +caps a c -caps 300 +tab l -tab 300 +caps v -caps 500", text_is("abab"))
+case("caps + shift + z", usb, "+caps +shift z -shift -caps", has(*tapped("Z", "ctrl+shift")))
+case("fast typing", usb, "a b c a b c a b c a b c a b c", text_is("abc" * 5))
+
+usb.close()
+time.sleep(2)
+usb = Keyboard("e2e usb keyboard", "usb", 1)
+case("after reconnecting", usb, "tab +tab j -tab", exact(*tapped("TAB"), *tapped("DPAD_LEFT")))
+usb.close()
+
+if API >= 36:
+    internal = Keyboard("e2e internal keyboard", "host", 2)
+    case("built-in keyboard is not remapped", internal, "a b +tab -tab caps caps",
+         both(lacks("DPAD_LEFT", "ESCAPE"), has(*tapped("TAB"))))
+    internal.close()
+
+if adb("settings", "get", "secure", "default_input_method") != ime:
+    failures.append("input method changed")
+    print("::error::The selected keyboard app was changed")
+print(f"::notice title=e2e API {API}::{len(failures)} failures; keyboard app in use: {ime}")
+sys.exit(1 if failures else 0)

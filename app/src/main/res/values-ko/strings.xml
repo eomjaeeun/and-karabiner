@@ -1,0 +1,36 @@
+<resources>
+    <string name="service_description">외부 블루투스·USB 키보드의 키 입력을 규칙에 따라 바꿉니다. 화면 키보드와 기기 버튼은 바꾸지 않습니다. 키 입력은 이 기기 안에서만 처리합니다.</string>
+    <string name="layout_label">Caps Lock을 Ctrl로 (&amp;karabiner)</string>
+    <string name="tab_keyboards">키보드</string>
+    <string name="tab_profiles">프로파일</string>
+    <string name="tab_log">로그</string>
+    <string name="service_off_title">리매핑이 꺼져 있음</string>
+    <string name="service_off_body">접근성 설정에서 &amp;karabiner를 켜 주세요. 외부 키보드의 키를 읽고 바꾸는 데 필요합니다.</string>
+    <string name="open_accessibility">접근성 설정 열기</string>
+    <string name="remapping">외부 키보드 리매핑</string>
+    <string name="connected">연결된 외부 키보드</string>
+    <string name="none_connected">연결된 외부 키보드가 없습니다.</string>
+    <string name="profile_for">프로파일: %1$s</string>
+    <string name="caps_title">규칙에 Caps Lock을 쓸 때</string>
+    <string name="caps_body">Android는 이 앱이 키를 받기 전에 대문자 상태를 먼저 바꿉니다. 이를 막으려면 물리적 키보드 설정에서 키보드 레이아웃으로 ‘Caps Lock을 Ctrl로 (&amp;karabiner)’를 선택하세요.</string>
+    <string name="open_keyboard_settings">물리적 키보드 설정 열기</string>
+    <string name="try_it">여기에 입력해 보기</string>
+    <string name="import_file">파일 가져오기</string>
+    <string name="new_profile">새로 만들기</string>
+    <string name="edit">편집</string>
+    <string name="delete">삭제</string>
+    <string name="save">저장</string>
+    <string name="cancel">취소</string>
+    <string name="restore_default">기본 규칙 불러오기</string>
+    <string name="name">이름</string>
+    <string name="name_taken">이미 있는 이름입니다.</string>
+    <string name="rules_summary">규칙 %1$d개, 사용 중인 manipulator %2$d개</string>
+    <string name="issues_left_out">ERROR로 표시된 부분은 실행되지 않습니다.</string>
+    <string name="no_issues">문제가 없습니다.</string>
+    <string name="import_failed">파일을 읽을 수 없습니다.</string>
+    <string name="delete_question">‘%1$s’을(를) 삭제할까요? 되돌릴 수 없습니다.</string>
+    <string name="record">키 이벤트 기록</string>
+    <string name="record_note">외부 키보드로 입력한 내용이 비밀번호까지 모두 표시됩니다. 메모리에만 보관하며 앱을 닫으면 기록을 멈춥니다.</string>
+    <string name="clear">지우기</string>
+    <string name="undelivered">활성화된 입력창이 없어 전달하지 못한 키 이벤트: %1$d개</string>
+</resources>

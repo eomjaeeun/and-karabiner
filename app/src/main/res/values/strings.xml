@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name" translatable="false">&amp;karabiner</string>
+    <string name="service_description">Changes key presses from external Bluetooth and USB keyboards according to your rules. The on-screen keyboard and the device’s own buttons are never changed. Key presses are processed on this device only.</string>
+    <string name="layout_label">Caps Lock as Ctrl (&amp;karabiner)</string>
+    <string name="tab_keyboards">Keyboards</string>
+    <string name="tab_profiles">Profiles</string>
+    <string name="tab_log">Log</string>
+    <string name="service_off_title">Remapping is off</string>
+    <string name="service_off_body">Turn on &amp;karabiner in Accessibility settings. It needs this to read and replace keys from your external keyboard.</string>
+    <string name="open_accessibility">Open Accessibility settings</string>
+    <string name="remapping">Remap external keyboards</string>
+    <string name="connected">Connected external keyboards</string>
+    <string name="none_connected">No external keyboard is connected.</string>
+    <string name="profile_for">Profile: %1$s</string>
+    <string name="caps_title">Using Caps Lock in rules</string>
+    <string name="caps_body">Android switches capital letters on before this app sees the key. To stop that, open the physical keyboard settings and choose the layout “Caps Lock as Ctrl (&amp;karabiner)” for your keyboard.</string>
+    <string name="open_keyboard_settings">Open physical keyboard settings</string>
+    <string name="try_it">Try it here</string>
+    <string name="import_file">Import file</string>
+    <string name="new_profile">New</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="restore_default">Load default rules</string>
+    <string name="name">Name</string>
+    <string name="name_taken">This name is already used.</string>
+    <string name="rules_summary">%1$d rules, %2$d manipulators in use</string>
+    <string name="issues_left_out">Parts marked ERROR will not run.</string>
+    <string name="no_issues">No problems found.</string>
+    <string name="import_failed">Could not read the file.</string>
+    <string name="delete_question">Delete “%1$s”? This cannot be undone.</string>
+    <string name="record">Record key events</string>
+    <string name="record_note">Shows everything typed on the external keyboard, passwords included. It is kept in memory only and stops when the app is closed.</string>
+    <string name="clear">Clear</string>
+    <string name="undelivered">%1$d key events could not be delivered because no text field was active.</string>
+</resources>

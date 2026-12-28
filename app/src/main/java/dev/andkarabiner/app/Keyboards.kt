@@ -1,0 +1,33 @@
+package dev.andkarabiner.app
+
+import android.view.InputDevice
+import dev.andkarabiner.engine.DeviceInfo
+
+data class Keyboard(val deviceId: Int, val descriptor: String, val name: String, val vendorId: Int, val productId: Int)
+
+object Keyboards {
+    /**
+     * The gate for the whole app: only events from devices that pass this are ever looked at.
+     *
+     * The system marks a device external when it is attached over USB or Bluetooth. Requiring an alphabetic keyboard
+     * leaves out headset buttons, remotes and game controllers, which also report themselves as key sources.
+     */
+    fun isExternalKeyboard(device: InputDevice?): Boolean =
+        device != null &&
+            !device.isVirtual &&
+            device.isExternal &&
+            device.supportsSource(InputDevice.SOURCE_KEYBOARD) &&
+            device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC
+
+    fun connected(): List<Keyboard> = InputDevice.getDeviceIds()
+        .map { InputDevice.getDevice(it) }
+        .filter(::isExternalKeyboard)
+        .map { Keyboard(it!!.id, it.descriptor, it.name, it.vendorId, it.productId) }
+
+    fun info(device: InputDevice) = DeviceInfo(
+        vendorId = device.vendorId,
+        productId = device.productId,
+        isKeyboard = true,
+        isPointingDevice = device.supportsSource(InputDevice.SOURCE_MOUSE),
+    )
+}
