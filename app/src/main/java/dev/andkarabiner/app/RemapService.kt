@@ -1,6 +1,7 @@
 package dev.andkarabiner.app
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.InputMethod
 import android.content.Intent
 import android.hardware.input.InputManager
 import android.os.Handler
@@ -23,6 +24,7 @@ import dev.andkarabiner.engine.Scheduler
 /** Receives hardware key events before apps do and runs those from external keyboards through an [Engine]. */
 class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
     private val handler = Handler(Looper.getMainLooper())
+    private val order = NativeOrder(handler)
     private val engines = HashMap<Int, Engine>()
     private var frontmost: String? = null
     private var connected: List<DeviceInfo> = emptyList()
@@ -38,6 +40,14 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
         }
     }
 
+    override fun onCreateInputMethod(): InputMethod = object : InputMethod(this) {
+        override fun onUpdateSelection(
+            oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int,
+        ) = order.cursorMoved()
+
+        override fun onFinishInput() = order.release()
+    }
+
     override fun onServiceConnected() {
         Store.init(this)
         Store.addListener(onSettingsChanged)
@@ -51,6 +61,7 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
         Store.removeListener(onSettingsChanged)
         getSystemService(InputManager::class.java).unregisterInputDeviceListener(this)
         dropEngines()
+        order.release()
         return super.onUnbind(intent)
     }
 
@@ -67,13 +78,20 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
             return false
         }
         val engine = engines.getOrPut(event.deviceId) { createEngine(device) }
-        if (down && event.repeatCount > 0) return engine.onNativeRepeat(key)
+        if (down && event.repeatCount > 0) return engine.onNativeRepeat(key).also { if (!it) notePassed(event) }
 
         val flags = metaStateToFlags(event.metaState)
         EventLog.add { "${device.name}: ${key.name} ${if (down) "down" else "up"} ${flags.describe()}" }
         val consumed = engine.onKey(KeyInput(key, down, event.eventTime, flags, event.keyCode))
-        if (!consumed) EventLog.add { "→ unchanged" }
+        if (!consumed) {
+            EventLog.add { "→ unchanged" }
+            if (down) notePassed(event)
+        }
         return consumed
+    }
+
+    private fun notePassed(event: KeyEvent) {
+        if (event.isPrintingKey && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed) order.letterPassed()
     }
 
     private fun createEngine(device: InputDevice): Engine {
@@ -88,7 +106,7 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
                 override val frontmostApplication get() = frontmost
             },
             scheduler,
-            KeySender(this, device.id),
+            KeySender(this, device.id, order),
         )
     }
 

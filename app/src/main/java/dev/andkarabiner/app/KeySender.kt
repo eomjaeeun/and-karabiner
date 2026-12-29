@@ -17,10 +17,16 @@ import dev.andkarabiner.engine.OutputSink
  * That connection exists only while something that accepts text has focus. Without it, arrow keys still work through
  * global actions; other keys cannot be delivered without root or ADB-level permission and are counted in [EventLog].
  */
-class KeySender(private val service: AccessibilityService, private val deviceId: Int) : OutputSink {
+class KeySender(
+    private val service: AccessibilityService,
+    private val deviceId: Int,
+    private val order: NativeOrder,
+) : OutputSink {
     private val downTimes = HashMap<Int, Long>()
 
-    override fun send(output: KeyOutput) {
+    override fun send(output: KeyOutput) = order.send { sendNow(output) }
+
+    private fun sendNow(output: KeyOutput) {
         val delivered = deliver(output)
         if (!delivered && output.down && output.repeat == 0) EventLog.undelivered++
         EventLog.add {

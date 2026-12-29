@@ -121,7 +121,8 @@ def case(name, keyboard, script, check):
     print(("FAIL " if problem else "ok   ") + name)
     if problem:
         failures.append(name)
-        annotate("error", f"e2e API {API} - {name}", f"{problem} | keys={keys} text={texts}")
+        system = subprocess.run("adb logcat -d | grep -iE 'clipboard|AndroidRuntime' | tail -12", shell=True, capture_output=True, text=True).stdout
+        annotate("error", f"e2e API {API} - {name}", f"{problem} | keys={keys} text={texts}\n{system}")
 
 
 def exact(*expected):
