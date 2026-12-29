@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.hardware.input.InputManager
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -61,6 +61,12 @@ fun App() {
     val context = LocalContext.current
     val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     MaterialTheme(colorScheme = colors) {
+        if (!Store.settings.setupDone) {
+            Scaffold { padding ->
+                Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) { SetupScreen() }
+            }
+            return@MaterialTheme
+        }
         var tab by rememberSaveable { mutableIntStateOf(0) }
         val tabs = listOf("⌨" to R.string.tab_keyboards, "{ }" to R.string.tab_profiles, "≡" to R.string.tab_log)
         Scaffold(
@@ -88,16 +94,16 @@ fun App() {
     }
 }
 
-private fun open(context: Context, action: String) {
+internal fun open(context: Context, action: String, data: Uri? = null) {
     try {
-        context.startActivity(Intent(action))
+        context.startActivity(Intent(action, data))
     } catch (e: ActivityNotFoundException) {
         context.startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 }
 
 @Composable
-private fun rememberConnectedKeyboards(): List<Keyboard> {
+internal fun rememberConnectedKeyboards(): List<Keyboard> {
     val context = LocalContext.current
     var keyboards by remember { mutableStateOf(Keyboards.connected()) }
     DisposableEffect(Unit) {
@@ -115,7 +121,7 @@ private fun rememberConnectedKeyboards(): List<Keyboard> {
 }
 
 @Composable
-private fun Section(content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
@@ -143,9 +149,7 @@ private fun KeyboardsScreen() {
             Section {
                 Text(stringResource(R.string.service_off_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.service_off_body))
-                Button(onClick = { open(context, Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
-                    Text(stringResource(R.string.open_accessibility))
-                }
+                AccessibilityHelp()
             }
         }
         Section {
@@ -173,6 +177,7 @@ private fun KeyboardsScreen() {
         }
         var sample by rememberSaveable { mutableStateOf("") }
         OutlinedTextField(sample, { sample = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.try_it)) }, minLines = 3)
+        TextButton(onClick = { Store.update { it.copy(setupDone = false) } }) { Text(stringResource(R.string.setup_again)) }
     }
 }
 

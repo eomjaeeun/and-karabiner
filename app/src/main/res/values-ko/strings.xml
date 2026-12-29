@@ -33,4 +33,24 @@
     <string name="record_note">외부 키보드로 입력한 내용이 비밀번호까지 모두 표시됩니다. 메모리에만 보관하며 앱을 닫으면 기록을 멈춥니다.</string>
     <string name="clear">지우기</string>
     <string name="undelivered">활성화된 입력창이 없어 전달하지 못한 키 이벤트: %1$d개</string>
+    <string name="setup_step">%2$d단계 중 %1$d단계</string>
+    <string name="setup_done_mark">✓ 완료</string>
+    <string name="setup_back">이전</string>
+    <string name="setup_next">다음</string>
+    <string name="setup_skip">나중에 하기</string>
+    <string name="setup_finish">설정 마치기</string>
+    <string name="setup_again">첫 설정 다시 하기</string>
+    <string name="setup_keyboard_title">키보드 연결</string>
+    <string name="setup_keyboard_body">블루투스나 USB로 외부 키보드를 연결하세요. 인식되면 여기에 이름이 나타납니다.</string>
+    <string name="setup_access_title">&amp;karabiner 켜기</string>
+    <string name="setup_access_body">접근성 설정에서 &amp;karabiner를 켜 주세요. 외부 키보드의 키를 읽고 바꾸는 데 필요합니다. 삼성 폰에서는 ‘설치된 앱’ 안에 있습니다.</string>
+    <string name="access_denied_title">액세스가 거부되면</string>
+    <string name="access_denied_body">Android는 파일로 설치한 앱의 이 권한을 처음에 막아 둡니다.\n1. 한 번 켜 보고, 거부 창이 뜨면 닫습니다.\n2. 아래에서 앱 정보를 엽니다.\n3. 오른쪽 위 ⋮ → ‘제한된 설정 허용’을 누릅니다.\n4. 돌아와서 다시 켭니다.\n⋮의 메뉴는 1번을 해야 나타납니다.</string>
+    <string name="open_app_info">앱 정보 열기</string>
+    <string name="setup_rules_title">규칙 추가</string>
+    <string name="setup_rules_body">규칙을 추가하기 전에는 아무 키도 바뀌지 않습니다.</string>
+    <string name="setup_caps_title">Caps Lock 설정 (선택)</string>
+    <string name="setup_caps_body">규칙에 Caps Lock을 쓸 때만 필요합니다.\n1. 물리적 키보드 설정을 엽니다.\n2. 쓰는 키보드를 고릅니다. 이름에 ‘Consumer Control’이 붙은 항목은 미디어 키이니 그대로 두세요.\n3. 레이아웃을 ‘Caps Lock을 Ctrl로 (&amp;karabiner)’로 바꿉니다.\n레이아웃은 언어마다 따로일 수 있습니다. 고를 수 없는 언어는 그대로 두면 됩니다.</string>
+    <string name="setup_try_title">눌러 보기</string>
+    <string name="setup_try_body">아래 칸을 누르고, 외부 키보드에서 규칙에 넣은 키를 눌러 보세요.</string>
 </resources>

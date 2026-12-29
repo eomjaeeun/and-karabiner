@@ -34,4 +34,24 @@
     <string name="record_note">Shows everything typed on the external keyboard, passwords included. It is kept in memory only and stops when the app is closed.</string>
     <string name="clear">Clear</string>
     <string name="undelivered">%1$d key events could not be delivered because no text field was active.</string>
+    <string name="setup_step">Step %1$d of %2$d</string>
+    <string name="setup_done_mark">✓ Done</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_skip">Skip for now</string>
+    <string name="setup_finish">Finish</string>
+    <string name="setup_again">Run setup again</string>
+    <string name="setup_keyboard_title">Connect your keyboard</string>
+    <string name="setup_keyboard_body">Connect the external keyboard over Bluetooth or USB. Its name appears here once it is recognised.</string>
+    <string name="setup_access_title">Turn on &amp;karabiner</string>
+    <string name="setup_access_body">Turn on &amp;karabiner in Accessibility settings. It needs this to read and replace keys from your external keyboard. On Samsung phones it is under “Installed apps”.</string>
+    <string name="access_denied_title">If access is denied</string>
+    <string name="access_denied_body">Android blocks this at first for apps installed from a file.\n1. Try to turn it on once and close the message.\n2. Open the app info below.\n3. Tap ⋮ at the top right, then “Allow restricted settings”.\n4. Come back and turn it on again.\nThe ⋮ menu item only appears after step 1.</string>
+    <string name="open_app_info">Open app info</string>
+    <string name="setup_rules_title">Add your rules</string>
+    <string name="setup_rules_body">Nothing is remapped until you add rules.</string>
+    <string name="setup_caps_title">Set up Caps Lock (optional)</string>
+    <string name="setup_caps_body">Only needed if your rules use Caps Lock.\n1. Open the physical keyboard settings.\n2. Choose your keyboard. Leave the entry with “Consumer Control” in its name alone: that is its media keys.\n3. Choose the layout “Caps Lock as Ctrl (&amp;karabiner)”.\nLayouts can be set per language. If a language offers no choice, leave it as it is.</string>
+    <string name="setup_try_title">Try it</string>
+    <string name="setup_try_body">Tap the field and use a key from your rules on the external keyboard.</string>
 </resources>

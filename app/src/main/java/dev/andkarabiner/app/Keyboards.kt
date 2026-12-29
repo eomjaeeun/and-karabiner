@@ -1,9 +1,18 @@
 package dev.andkarabiner.app
 
 import android.view.InputDevice
+import android.view.KeyEvent
 import dev.andkarabiner.engine.DeviceInfo
 
-data class Keyboard(val deviceId: Int, val descriptor: String, val name: String, val vendorId: Int, val productId: Int)
+data class Keyboard(
+    val deviceId: Int,
+    val descriptor: String,
+    val name: String,
+    val vendorId: Int,
+    val productId: Int,
+    /** Whether the layout now in use turns Caps Lock into Ctrl, as the bundled one does. It can differ per typing language. */
+    val capsLockIsCtrl: Boolean,
+)
 
 object Keyboards {
     /**
@@ -22,7 +31,10 @@ object Keyboards {
     fun connected(): List<Keyboard> = InputDevice.getDeviceIds()
         .map { InputDevice.getDevice(it) }
         .filter(::isExternalKeyboard)
-        .map { Keyboard(it!!.id, it.descriptor, it.name, it.vendorId, it.productId) }
+        .map {
+            val caps = it!!.getKeyCodeForKeyLocation(KeyEvent.KEYCODE_CAPS_LOCK)
+            Keyboard(it.id, it.descriptor, it.name, it.vendorId, it.productId, caps == KeyEvent.KEYCODE_CTRL_LEFT)
+        }
 
     fun info(device: InputDevice) = DeviceInfo(
         vendorId = device.vendorId,

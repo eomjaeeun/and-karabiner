@@ -15,6 +15,8 @@ data class Settings(
     val profiles: Map<String, String>,
     /** By [android.view.InputDevice.getDescriptor], which survives reconnecting, unlike the device id. */
     val keyboards: Map<String, KeyboardSetting> = emptyMap(),
+    /** Whether the first-run setup was finished or left. */
+    val setupDone: Boolean = false,
 ) {
     fun keyboard(descriptor: String) = keyboards[descriptor] ?: KeyboardSetting()
 
@@ -54,7 +56,8 @@ object Store {
         val profiles = if (oldName != null && oldName in s.profiles) {
             s.profiles.entries.associate { (k, v) -> if (k == oldName) name to json else k to v }
         } else {
-            s.profiles + (name to json)
+            // The first real profile takes the place of the untouched empty one, so that keyboards start using it.
+            s.profiles.filterValues { it != EMPTY_PROFILE } + (name to json)
         }
         s.copy(profiles = profiles, keyboards = s.keyboards.mapValues { (_, k) -> if (k.profile == oldName && oldName != null) k.copy(profile = name) else k })
     }
@@ -66,6 +69,7 @@ object Store {
 
     private fun encode(s: Settings) = JSONObject().apply {
         put("enabled", s.enabled)
+        put("setupDone", s.setupDone)
         put("profiles", org.json.JSONArray().apply {
             for ((name, json) in s.profiles) put(JSONObject().put("name", name).put("json", json))
         })
@@ -82,6 +86,7 @@ object Store {
         val keyboards = o.getJSONObject("keyboards")
         return Settings(
             enabled = o.getBoolean("enabled"),
+            setupDone = o.optBoolean("setupDone", true),
             profiles = profiles,
             keyboards = keyboards.keys().asSequence().associateWith { id ->
                 val k = keyboards.getJSONObject(id)

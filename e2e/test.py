@@ -7,6 +7,7 @@ with Android's own `uinput` shell command, so to the system it is an external US
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -212,6 +213,42 @@ if API >= 36:
     case("built-in keyboard is not remapped", internal, "a b +tab -tab caps caps",
          both(lacks("DPAD_LEFT", "ESCAPE"), has(*tapped("TAB"))))
     internal.close()
+
+
+
+def screen():
+    """Text on screen and where it is. Reading it restarts the accessibility service, so this comes after the key tests."""
+    for _ in range(10):
+        time.sleep(1)
+        adb("uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        xml = adb("cat", "/sdcard/ui.xml", check=False)
+        if PKG in xml:
+            break
+    found = re.findall(r'text="([^"]+)".*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    return {text: ((int(a) + int(c)) // 2, (int(b) + int(d)) // 2) for text, a, b, c, d in found}
+
+
+def tap(shown, *labels):
+    label = next((l for l in labels if l in shown), None)
+    if label is None:
+        raise RuntimeError(f"none of {labels} on screen: {list(shown)}")
+    adb("input", "tap", *map(str, shown[label]))
+
+
+total += 1
+adb("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.MainActivity")
+for number, title in enumerate(["Connect your keyboard", "Turn on &amp;karabiner", "Add your rules", "Set up Caps Lock (optional)", "Try it"], 1):
+    shown = screen()
+    if f"Step {number} of 5" not in shown or title not in shown:
+        failures.append("setup")
+        annotate("error", f"e2e API {API} - setup", f"step {number} ({title}) not shown: {list(shown)}")
+        break
+    tap(shown, "Next", "Skip for now", "Finish")
+else:
+    shown = screen()
+    if "Keyboards" not in shown:
+        failures.append("setup")
+        annotate("error", f"e2e API {API} - setup", f"main screen not shown after setup: {list(shown)}")
 
 if adb("settings", "get", "secure", "default_input_method") != ime:
     failures.append("input method changed")
