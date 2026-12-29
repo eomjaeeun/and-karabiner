@@ -1,5 +1,5 @@
 {
-  "title": "&karabiner default",
+  "title": "Tab layer and Caps Lock",
   "rules": [
     {
       "description": "Caps Lock: Escape when alone, Control when held",

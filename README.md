@@ -12,10 +12,13 @@
 2. `andkarabiner.apk`를 기기에 설치합니다.
 3. 앱을 열고 **접근성 설정 열기**를 눌러 `&karabiner`를 켭니다. 스위치가 막혀 있으면 앱 정보 화면의 메뉴에서 **제한된 설정 허용**을 먼저 누릅니다.
 4. 앱의 **물리적 키보드 설정 열기**에서 키보드 레이아웃으로 **Caps Lock을 Ctrl로 (&karabiner)** 를 고릅니다. Caps Lock 규칙을 쓸 때만 필요합니다.
+5. **프로파일** 탭에서 Karabiner JSON을 가져오거나 붙여 넣습니다. 처음에는 규칙이 없어서 아무 키도 바뀌지 않습니다.
 
 4번을 건너뛰면 Caps Lock을 누를 때마다 Android가 대문자 상태를 바꿉니다. 앱이 이를 보정하지만, 보정된 글자는 키보드 앱을 거치지 않아 한글이 조합되지 않습니다.
 
-## 기본 규칙
+## 예제 규칙
+
+앱에는 들어 있지 않습니다. [examples/tab-caps.json](examples/tab-caps.json)을 받아 가져오면 쓸 수 있습니다.
 
 | 입력 | 결과 |
 |---|---|
@@ -25,7 +28,7 @@
 | Caps Lock 단독 | Escape |
 | Caps Lock + 다른 키 | Ctrl + 그 키 |
 
-Tab을 1초 이상 눌렀다 떼면 아무것도 입력되지 않습니다(Karabiner의 `to_if_alone` 기본값). Alt·Ctrl·Meta와 함께 누른 Tab은 바꾸지 않으므로 Alt+Tab이 그대로 작동합니다. 전체 내용은 [default_profile.json](engine/src/main/resources/default_profile.json)에 있습니다.
+Tab을 1초 이상 눌렀다 떼면 아무것도 입력되지 않습니다(Karabiner의 `to_if_alone` 기본값). Alt·Ctrl·Meta와 함께 누른 Tab은 바꾸지 않으므로 Alt+Tab이 그대로 작동합니다.
 
 ## 지원하는 JSON
 
@@ -59,15 +62,18 @@ Tab을 1초 이상 눌렀다 떼면 아무것도 입력되지 않습니다(Karab
 
 **에뮬레이터에서 실행해 확인합니다** (Android 13과 16, 가상 USB 키보드, Gboard, 일반 입력창):
 
-- 기본 규칙의 Tab 단독·레이어, Caps Lock 단독·Ctrl 조합(전체 선택, 복사, 붙여넣기, Ctrl+Shift+Z)
+- 규칙이 없을 때 키가 바뀌지 않는지
+- 예제 규칙의 Tab 단독·레이어, Caps Lock 단독·Ctrl 조합(전체 선택, 복사, 붙여넣기, Ctrl+Shift+Z)
 - 원래 Tab·글자 이벤트가 앱에 전달되지 않는지, 방향키 반복, 빠른 연속 입력, 키보드 재연결
 - 내장 키보드가 바뀌지 않는지(Android 16만), 선택된 키보드 앱이 그대로인지
 
 **단위 테스트로만 확인합니다:** JSON 해석, `simultaneous`, `to_if_held_down`, `to_delayed_action`, 장치·앱 조건, 레이아웃을 적용한 상태의 Caps Lock
 
+**실제 폰과 외부 키보드 한 조합에서 사용자가 작동한다고 알려 왔습니다.** 기종과 항목별 결과는 기록하지 않았습니다.
+
 **아직 확인하지 못했습니다:**
 
-- 실제 기기와 실제 블루투스·USB 키보드, 삼성 기기와 삼성 키보드, Samsung DeX
+- 그 밖의 기기와 키보드, Samsung DeX
 - Chrome, Termux
 - 한글 조합 중의 동작
 - 시스템 설정에서 Caps Lock 레이아웃을 선택했을 때의 동작

@@ -3,10 +3,13 @@ package dev.andkarabiner.engine
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class DefaultProfileTest {
-    private fun keyboard(capsLayout: Boolean = false) = Harness(DefaultProfile.json, capsLayout)
+/** Runs examples/tab-caps.json, which the build adds to the test resources. */
+class ExampleTest {
+    private val example = javaClass.getResource("/tab-caps.json")!!.readText()
 
-    @Test fun `profile has no issues`() = assertEquals(emptyList<Issue>(), ConfigParser.parse(DefaultProfile.json).issues)
+    private fun keyboard(capsLayout: Boolean = false) = Harness(example, capsLayout)
+
+    @Test fun `profile has no issues`() = assertEquals(emptyList<Issue>(), ConfigParser.parse(example).issues)
 
     @Test fun `untouched keys are let through`() {
         keyboard().tap("a").down("left_shift").tap("j").up("left_shift")

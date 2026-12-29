@@ -22,7 +22,7 @@
     <string name="delete">Delete</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
-    <string name="restore_default">Load default rules</string>
+    <string name="no_rules">No rules yet. Import a Karabiner JSON file, or paste one under Edit.</string>
     <string name="name">Name</string>
     <string name="name_taken">This name is already used.</string>
     <string name="rules_summary">%1$d rules, %2$d manipulators in use</string>

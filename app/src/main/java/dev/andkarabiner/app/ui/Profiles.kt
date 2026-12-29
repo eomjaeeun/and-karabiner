@@ -37,7 +37,6 @@ import dev.andkarabiner.app.R
 import dev.andkarabiner.app.Store
 import dev.andkarabiner.engine.Config
 import dev.andkarabiner.engine.ConfigParser
-import dev.andkarabiner.engine.DefaultProfile
 import dev.andkarabiner.engine.Severity
 
 /** [original] is null for a profile that has not been saved yet. */
@@ -80,7 +79,7 @@ private fun ProfileList(onEdit: (Draft) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Files saved by browsers often lose the JSON type, so every type is accepted and the content is checked.
             Button(onClick = { picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.import_file)) }
-            OutlinedButton(onClick = { onEdit(Draft(null, freeName("Profile"), "{\n  \"rules\": [\n  ]\n}\n")) }) {
+            OutlinedButton(onClick = { onEdit(Draft(null, freeName("Profile"), Store.EMPTY_PROFILE)) }) {
                 Text(stringResource(R.string.new_profile))
             }
         }
@@ -117,6 +116,10 @@ private fun ProfileList(onEdit: (Draft) -> Unit) {
 
 @Composable
 private fun Summary(config: Config) {
+    if (config.manipulators.isEmpty() && config.issues.isEmpty()) {
+        Text(stringResource(R.string.no_rules), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
     Text(stringResource(R.string.rules_summary, config.rules.size, config.manipulators.size), style = MaterialTheme.typography.bodyMedium)
     if (config.issues.isEmpty()) {
         Text(stringResource(R.string.no_issues), style = MaterialTheme.typography.bodySmall)
@@ -160,7 +163,6 @@ private fun ProfileEditor(draft: Draft, onClose: () -> Unit) {
                 },
             ) { Text(stringResource(R.string.save)) }
             OutlinedButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
-            TextButton(onClick = { json = DefaultProfile.json }) { Text(stringResource(R.string.restore_default)) }
         }
         Summary(config)
         OutlinedTextField(

@@ -4,16 +4,25 @@ import android.app.Activity
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
 import android.widget.EditText
 
-/** Target app for e2e/test.py: a plain text field that logs every key event it receives. Debug builds only. */
+/**
+ * Target app for e2e/test.py: a plain text field that logs every key event it receives. Debug builds only.
+ * The `profile` extra (Base64 of Karabiner JSON) replaces the first profile.
+ */
 class EchoActivity : Activity() {
     private lateinit var field: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        intent.getStringExtra("profile")?.let {
+            Store.init(this)
+            val name = Store.settings.profiles.keys.first()
+            Store.saveProfile(name, name, Base64.decode(it, Base64.DEFAULT).decodeToString())
+        }
         field = EditText(this)
         field.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit

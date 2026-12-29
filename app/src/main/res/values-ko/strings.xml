@@ -21,7 +21,7 @@
     <string name="delete">삭제</string>
     <string name="save">저장</string>
     <string name="cancel">취소</string>
-    <string name="restore_default">기본 규칙 불러오기</string>
+    <string name="no_rules">아직 규칙이 없습니다. Karabiner JSON 파일을 가져오거나, 편집을 눌러 붙여 넣으세요.</string>
     <string name="name">이름</string>
     <string name="name_taken">이미 있는 이름입니다.</string>
     <string name="rules_summary">규칙 %1$d개, 사용 중인 manipulator %2$d개</string>

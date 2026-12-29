@@ -4,6 +4,7 @@
 Needs a running emulator (or device) with the debug APK installed, adb on PATH and Python 3. The keyboard is created
 with Android's own `uinput` shell command, so to the system it is an external USB keyboard like any other.
 """
+import base64
 import json
 import os
 import subprocess
@@ -75,9 +76,9 @@ class Keyboard:
         self.proc.wait(10)
 
 
-def start_echo():
+def start_echo(*extras):
     subprocess.run(["adb", "logcat", "-c"])
-    adb("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.EchoActivity")
+    adb("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.EchoActivity", *extras)
     for _ in range(40):
         time.sleep(0.5)
         if "ready" in echo():
@@ -183,6 +184,9 @@ else:
 time.sleep(2)
 
 usb = Keyboard("e2e usb keyboard", "usb", 1)
+case("nothing is remapped without rules", usb, "+tab j -tab", both(has(*tapped("TAB")), lacks("DPAD_LEFT")))
+with open(os.path.join(os.path.dirname(__file__), "..", "examples", "tab-caps.json"), "rb") as example:
+    start_echo("--es", "profile", base64.b64encode(example.read()).decode())
 case("plain typing", usb, "a b c", text_is("abc"))
 case("tab alone", usb, "tab", exact(*tapped("TAB")))
 case("tab layer arrows", usb, "a b +tab j l i k -tab",

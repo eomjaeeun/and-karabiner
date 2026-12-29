@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.andkarabiner.engine.DefaultProfile
 import org.json.JSONObject
 
 data class KeyboardSetting(val enabled: Boolean = true, val profile: String? = null)
@@ -25,18 +24,20 @@ data class Settings(
 }
 
 object Store {
-    private const val DEFAULT_NAME = "Default"
+    /** A new installation remaps nothing until the user adds rules. */
+    const val EMPTY_PROFILE = "{\n  \"rules\": [\n  ]\n}\n"
+    private val initial = Settings(profiles = mapOf("Default" to EMPTY_PROFILE))
     private lateinit var prefs: SharedPreferences
     private val listeners = LinkedHashSet<() -> Unit>()
 
-    var settings by mutableStateOf(Settings(profiles = mapOf(DEFAULT_NAME to "{}")))
+    var settings by mutableStateOf(initial)
         private set
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         settings = prefs.getString("settings", null)?.let { runCatching { decode(JSONObject(it)) }.getOrNull() }
-            ?: Settings(profiles = mapOf(DEFAULT_NAME to DefaultProfile.json))
+            ?: initial
     }
 
     fun update(change: (Settings) -> Settings) {
