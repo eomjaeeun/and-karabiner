@@ -6,7 +6,6 @@ import android.content.Intent
 import android.hardware.input.InputManager
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +32,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -58,9 +55,7 @@ import dev.andkarabiner.app.Store
 
 @Composable
 fun App() {
-    val context = LocalContext.current
-    val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    MaterialTheme(colorScheme = colors) {
+    MaterialTheme(colorScheme = appColors()) {
         if (!Store.settings.setupDone) {
             Scaffold { padding ->
                 Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) { SetupScreen() }
