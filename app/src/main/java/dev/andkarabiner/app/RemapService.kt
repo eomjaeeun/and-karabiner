@@ -67,9 +67,10 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val device = InputDevice.getDevice(event.deviceId)
-        if (device == null || !Keyboards.isExternalKeyboard(device)) return false
+        if (device == null || !Keyboards.isExternalKeyboard(device)) return skip(event, device, "not an external keyboard")
         val settings = Store.settings
-        if (!settings.enabled || !settings.keyboard(device.descriptor).enabled) return false
+        if (!settings.enabled) return skip(event, device, "remapping is switched off")
+        if (!settings.keyboard(device.descriptor).enabled) return skip(event, device, "this keyboard is switched off")
 
         val key = Keys.findByScanCode(event.scanCode)
         val down = event.action == KeyEvent.ACTION_DOWN
@@ -88,6 +89,12 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
             if (down) notePassed(event)
         }
         return consumed
+    }
+
+    /** Leaves out which key it was: these devices are none of the app's business. */
+    private fun skip(event: KeyEvent, device: InputDevice?, reason: String): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) EventLog.add { "skipped, $reason: ${Keyboards.describe(event.deviceId, device)}" }
+        return false
     }
 
     private fun notePassed(event: KeyEvent) {

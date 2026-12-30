@@ -1,6 +1,8 @@
 package dev.andkarabiner.app
 
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +14,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         setContent { App() }
+    }
+
+    /** Shows in the log what still reaches this screen, so that a key the service never got can be told from one that never arrived. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) EventLog.add {
+            val device = Keyboards.describe(event.deviceId, InputDevice.getDevice(event.deviceId))
+            "this screen got ${KeyEvent.keyCodeToString(event.keyCode)}, scan code ${event.scanCode}, from $device"
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onDestroy() {

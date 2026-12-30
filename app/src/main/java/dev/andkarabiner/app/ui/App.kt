@@ -195,7 +195,13 @@ private fun ProfilePicker(selected: String, names: List<String>, onSelect: (Stri
 @Composable
 private fun LogScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SwitchRow(stringResource(R.string.record), EventLog.recording) { EventLog.recording = it }
+        SwitchRow(stringResource(R.string.record), EventLog.recording) { on ->
+            EventLog.recording = on
+            if (on) {
+                Keyboards.describeAll().forEach(EventLog::append)
+                EventLog.append("accessibility service: ${if (RemapService.running) "connected" else "NOT connected"}")
+            }
+        }
         Text(stringResource(R.string.record_note), style = MaterialTheme.typography.bodySmall)
         if (EventLog.undelivered > 0) {
             Text(stringResource(R.string.undelivered, EventLog.undelivered), color = MaterialTheme.colorScheme.error)

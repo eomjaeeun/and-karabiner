@@ -36,6 +36,16 @@ object Keyboards {
             Keyboard(it.id, it.descriptor, it.name, it.vendorId, it.productId, caps == KeyEvent.KEYCODE_CTRL_LEFT)
         }
 
+    /** For the log: everything [isExternalKeyboard] looks at. */
+    fun describe(deviceId: Int, device: InputDevice?): String {
+        if (device == null) return "device $deviceId (unknown)"
+        val type = if (device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC) "alphabetic" else "not alphabetic"
+        return "device $deviceId ${device.name} (${if (device.isExternal) "external" else "internal"}, " +
+            "${if (device.isVirtual) "virtual, " else ""}$type, sources 0x${device.sources.toString(16)})"
+    }
+
+    fun describeAll(): List<String> = InputDevice.getDeviceIds().map { describe(it, InputDevice.getDevice(it)) }
+
     fun info(device: InputDevice) = DeviceInfo(
         vendorId = device.vendorId,
         productId = device.productId,
