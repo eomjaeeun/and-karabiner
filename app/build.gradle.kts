@@ -35,13 +35,22 @@ android {
         release {
             signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
+        // Installs next to the normal app, so that a problem can be examined without losing its rules and permissions.
+        create("diagnostic") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".diagnostic"
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin {

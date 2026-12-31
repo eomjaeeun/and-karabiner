@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.input.InputManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import dev.andkarabiner.app.BuildConfig
 import dev.andkarabiner.app.EventLog
 import dev.andkarabiner.app.Keyboard
 import dev.andkarabiner.app.Keyboards
@@ -194,11 +196,13 @@ private fun ProfilePicker(selected: String, names: List<String>, onSelect: (Stri
 
 @Composable
 private fun LogScreen() {
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SwitchRow(stringResource(R.string.record), EventLog.recording) { on ->
             EventLog.recording = on
             if (on) {
                 Keyboards.describeAll().forEach(EventLog::append)
+                EventLog.append("${Build.MANUFACTURER} ${Build.MODEL}, API ${Build.VERSION.SDK_INT}, ${BuildConfig.VERSION_NAME}, display ${context.display?.displayId}")
                 EventLog.append("accessibility service: ${if (RemapService.running) "connected" else "NOT connected"}")
             }
         }

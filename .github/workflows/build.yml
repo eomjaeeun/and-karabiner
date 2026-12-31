@@ -39,7 +39,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew :engine:test :app:assembleDebug :app:assembleRelease --continue --stacktrace 2>&1 | tee build.log
+          ./gradlew :engine:test :app:assembleDebug :app:assembleRelease :app:assembleDiagnostic --continue --stacktrace 2>&1 | tee build.log
       - name: Show errors on the run page
         if: failure()
         run: python3 .github/annotate.py build.log
@@ -52,6 +52,11 @@ jobs:
         with:
           name: andkarabiner-apk
           path: apk/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: andkarabiner-diagnostic
+          path: app/build/outputs/apk/diagnostic/app-diagnostic.apk
           if-no-files-found: error
 
   e2e:
