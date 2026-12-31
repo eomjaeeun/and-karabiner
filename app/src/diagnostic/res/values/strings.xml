@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name" translatable="false">&amp;karabiner 진단</string>
+    <string name="layout_label_ko" translatable="false">한국어, Caps Lock을 Ctrl로 (&amp;karabiner)</string>
 </resources>
