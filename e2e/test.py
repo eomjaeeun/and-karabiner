@@ -327,18 +327,32 @@ def pair():
     if "Allow" in shown:
         tap(shown, "Allow")
     time.sleep(2)
-    adb("am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
-        "--es", ":settings:fragment_args_key", "toggle_adb_wireless")
     settings = "com.android.settings"
-    for _ in range(12):
-        shown = screen(settings)
-        if "Wireless debugging" in shown:
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("wm", "size"))[-1])
+
+    def scroll_to(label):
+        shown = {}
+        for _ in range(25):
+            shown = screen(settings)
+            if label in shown:
+                # It may still be moving.
+                time.sleep(1)
+                return screen(settings)
+            adb("input", "swipe", *map(str, (width // 2, height * 3 // 4, width // 2, height * 2 // 5, 600)))
+        raise RuntimeError(f"no {label!r} on screen: {list(shown)}, focus: " + adb("dumpsys window | grep mCurrentFocus", check=False))
+
+    started = ""
+    for _ in range(3):
+        started = adb("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+                      "--es", ":settings:fragment_args_key", "toggle_adb_wireless", check=False)
+        time.sleep(3)
+        if settings in adb("dumpsys window | grep mCurrentFocus", check=False):
             break
-        adb("input", "swipe", "300", "900", "300", "400", "400")
-    tap(shown, "Wireless debugging")
+    else:
+        raise RuntimeError("settings did not open: " + started + adb("dumpsys window | grep mCurrentFocus", check=False))
+    tap(scroll_to("Wireless debugging"), "Wireless debugging")
     time.sleep(2)
-    shown = screen(settings)
-    tap(shown, "Pair device with pairing code")
+    tap(scroll_to("Pair device with pairing code"), "Pair device with pairing code")
     time.sleep(3)
     shown = screen(settings)
     code = next((t for t in shown if re.fullmatch(r"\d{6}", t)), None)
