@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(evdev C)
+add_library(evdev SHARED evdev.c)
+target_compile_options(evdev PRIVATE -Wall -Wextra -Werror)
+target_link_options(evdev PRIVATE -Wl,-z,max-page-size=16384)

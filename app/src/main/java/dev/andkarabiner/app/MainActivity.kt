@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import dev.andkarabiner.app.direct.Direct
 import dev.andkarabiner.app.ui.App
 
 class MainActivity : ComponentActivity() {
@@ -13,6 +14,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Store.init(this)
+        Direct.init(this)
+        Direct.resume()
         setContent { App() }
     }
 
@@ -26,7 +29,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) EventLog.recording = false
+        if (isFinishing) {
+            EventLog.recording = false
+            Direct.setLogging(false)
+        }
         super.onDestroy()
     }
 }

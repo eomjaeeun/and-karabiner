@@ -2,6 +2,7 @@ package dev.andkarabiner.app
 
 import android.view.InputDevice
 import android.view.KeyEvent
+import dev.andkarabiner.app.direct.Server
 import dev.andkarabiner.engine.DeviceInfo
 
 data class Keyboard(
@@ -15,6 +16,9 @@ data class Keyboard(
 )
 
 object Keyboards {
+    /** A virtual keyboard of ours, which types what is remapped already. */
+    fun isOurs(device: InputDevice) = device.name.startsWith(Server.NAME_PREFIX)
+
     /**
      * The gate for the whole app: only events from devices that pass this are ever looked at.
      *
@@ -24,6 +28,7 @@ object Keyboards {
     fun isExternalKeyboard(device: InputDevice?): Boolean =
         device != null &&
             !device.isVirtual &&
+            !isOurs(device) &&
             device.isExternal &&
             device.supportsSource(InputDevice.SOURCE_KEYBOARD) &&
             device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC

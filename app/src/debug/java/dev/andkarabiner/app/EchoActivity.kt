@@ -8,10 +8,12 @@ import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
 import android.widget.EditText
+import dev.andkarabiner.app.direct.Direct
 
 /**
  * Target app for e2e/test.py: a plain text field that logs every key event it receives. Debug builds only.
  * The `profile` extra (Base64 of Karabiner JSON) replaces the first profile.
+ * `direct` = `prepare` logs the command that starts direct/Server.kt, which the test then runs itself; `connect` connects to it.
  */
 class EchoActivity : Activity() {
     private lateinit var field: EditText
@@ -22,6 +24,14 @@ class EchoActivity : Activity() {
             Store.init(this)
             val name = Store.settings.profiles.keys.first()
             Store.saveProfile(name, name, Base64.decode(it, Base64.DEFAULT).decodeToString())
+        }
+        when (intent.getStringExtra("direct")) {
+            "prepare" -> {
+                Store.init(this)
+                Direct.init(this)
+                Log.i(TAG, "command ${Direct.prepare()}")
+            }
+            "connect" -> Direct.connectTo(tries = 20) { Log.i(TAG, "direct ${Direct.status} ${Direct.problem} ${Direct.detail}") }
         }
         field = EditText(this)
         field.addTextChangedListener(object : TextWatcher {

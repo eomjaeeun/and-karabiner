@@ -39,7 +39,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew :engine:test :app:assembleDebug :app:assembleRelease :app:assembleDiagnostic --continue --stacktrace 2>&1 | tee build.log
+          ./gradlew :engine:test :adb:test :app:assembleDebug :app:assembleRelease :app:assembleDiagnostic --continue --stacktrace 2>&1 | tee build.log
       - name: Show errors on the run page
         if: failure()
         run: python3 .github/annotate.py build.log

@@ -54,6 +54,7 @@ import dev.andkarabiner.app.Keyboards
 import dev.andkarabiner.app.R
 import dev.andkarabiner.app.RemapService
 import dev.andkarabiner.app.Store
+import dev.andkarabiner.app.direct.Direct
 
 @Composable
 fun App() {
@@ -125,7 +126,7 @@ internal fun Section(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Switch(checked, onChange)
@@ -142,7 +143,7 @@ private fun KeyboardsScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        if (!RemapService.running) {
+        if (!RemapService.running && Direct.status != Direct.Status.ON) {
             Section {
                 Text(stringResource(R.string.service_off_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.service_off_body))
@@ -152,6 +153,7 @@ private fun KeyboardsScreen() {
         Section {
             SwitchRow(stringResource(R.string.remapping), settings.enabled) { on -> Store.update { it.copy(enabled = on) } }
         }
+        DirectSection()
         Text(stringResource(R.string.connected), style = MaterialTheme.typography.titleSmall)
         if (keyboards.isEmpty()) Text(stringResource(R.string.none_connected))
         for (k in keyboards) {
@@ -200,6 +202,7 @@ private fun LogScreen() {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SwitchRow(stringResource(R.string.record), EventLog.recording) { on ->
             EventLog.recording = on
+            Direct.setLogging(on)
             if (on) {
                 Keyboards.describeAll().forEach(EventLog::append)
                 EventLog.append("${Build.MANUFACTURER} ${Build.MODEL}, API ${Build.VERSION.SDK_INT}, ${BuildConfig.VERSION_NAME}, display ${context.display?.displayId}")

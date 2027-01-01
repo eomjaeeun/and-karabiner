@@ -16,7 +16,7 @@ import traceback
 
 PKG = "dev.andkarabiner.app"
 SERVICE = f"{PKG}/{PKG}.RemapService"
-SCAN = dict(tab=15, caps=58, shift=42, a=30, b=48, c=46, h=35, i=23, j=36, k=37, l=38, m=50, n=49, v=47, z=44, x=45, q=16)
+SCAN = dict(tab=15, caps=58, shift=42, a=30, b=48, c=46, h=35, i=23, j=36, k=37, l=38, cmd=125, m=50, n=49, v=47, z=44, x=45, q=16)
 
 
 def annotate(level, title, text):
@@ -215,15 +215,81 @@ if API >= 36:
          both(lacks("DPAD_LEFT", "ESCAPE"), has(*tapped("TAB"))))
     internal.close()
 
+# ---- Direct mode: keyboards read by a process with adb's permissions, without the accessibility service ----
+
+OURS = "&karabiner e2e usb keyboard"
 
 
-def screen():
+def wait_for_echo(prefix, seconds):
+    for _ in range(seconds * 2):
+        time.sleep(0.5)
+        line = next((l for l in echo() if l.startswith(prefix)), None)
+        if line:
+            return line[len(prefix):].strip()
+    return None
+
+
+def server_log():
+    return adb("cat", f"/data/local/tmp/andkarabiner-{PKG}.log", check=False)
+
+
+def wait_for_takeover():
+    for _ in range(20):
+        time.sleep(0.5)
+        if OURS in adb("dumpsys", "input"):
+            time.sleep(3)
+            return
+    raise RuntimeError("no virtual keyboard: " + server_log())
+
+
+adb("settings", "delete", "secure", "enabled_accessibility_services")
+time.sleep(2)
+if service_bound():
+    raise RuntimeError("the accessibility service is still running")
+
+usb = Keyboard("e2e usb keyboard", "usb", 1)
+subprocess.run(["adb", "logcat", "-c"])
+adb("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.EchoActivity", "--es", "direct", "prepare")
+command = wait_for_echo("command", 15)
+adb(command)
+subprocess.run(["adb", "logcat", "-c"])
+adb("am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.EchoActivity", "--es", "direct", "connect")
+state = wait_for_echo("direct", 30)
+if not state or not state.startswith("ON"):
+    raise RuntimeError(f"direct mode did not start: {state}\n{server_log()}")
+wait_for_takeover()
+case("direct: plain typing", usb, "a b c", text_is("abc"))
+case("direct: tab alone", usb, "tab", exact(*tapped("TAB")))
+case("direct: tab layer", usb, "a b +tab j l i k -tab",
+     both(has(*tapped("DPAD_LEFT"), *tapped("DPAD_RIGHT"), *tapped("DPAD_UP"), *tapped("DPAD_DOWN")), lacks("TAB", "I", "J", "K", "L"), text_is("ab")))
+case("direct: order of letters and arrows", usb, "a b +tab j -tab c", text_is("acb"))
+case("direct: arrow repeat", usb, "+tab +j 1000 -j -tab", repeats("DPAD_LEFT"))
+case("direct: caps alone", usb, "caps a", both(has(*tapped("ESCAPE")), text_is("a")))
+case("direct: caps + a, c, v copies and pastes", usb, "a b 300 +caps a c -caps 300 +tab l -tab 300 +caps v -caps 500", text_is("abab"))
+case("direct: fast typing", usb, "a b c a b c a b c a b c a b c", text_is("abc" * 5))
+rule = {"rules": [{"description": "cmd", "manipulators": [{
+    "type": "basic", "from": {"key_code": "left_command", "modifiers": {"optional": ["any"]}}, "to": [{"key_code": "left_control"}]}]}]}
+start_echo("--es", "profile", base64.b64encode(json.dumps(rule).encode()).decode())
+time.sleep(1)
+case("direct: changed rules, cmd + a, c, v", usb, "a b 300 +cmd a c v v -cmd 500", text_is("abab"))
+usb.close()
+time.sleep(3)
+usb = Keyboard("e2e usb keyboard", "usb", 1)
+wait_for_takeover()
+case("direct: after reconnecting", usb, "a b 300 +cmd a c v v -cmd 500", text_is("abab"))
+adb("pkill", "-9", "-f", "^andkarabiner-", check=False)
+time.sleep(3)
+case("direct: keyboard works after the server died", usb, "a b tab", both(has(*tapped("TAB")), text_is("ab")))
+usb.close()
+
+
+def screen(package=PKG):
     """Text on screen and where it is. Reading it restarts the accessibility service, so this comes after the key tests."""
     for _ in range(10):
         time.sleep(1)
         adb("uiautomator", "dump", "/sdcard/ui.xml", check=False)
         xml = adb("cat", "/sdcard/ui.xml", check=False)
-        if PKG in xml:
+        if f'package="{package}"' in xml:
             break
     found = re.findall(r'text="([^"]+)".*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
     return {text: ((int(a) + int(c)) // 2, (int(b) + int(d)) // 2) for text, a, b, c, d in found}
@@ -250,6 +316,51 @@ else:
     if "Keyboards" not in shown:
         failures.append("setup")
         annotate("error", f"e2e API {API} - setup", f"main screen not shown after setup: {list(shown)}")
+
+
+def pair():
+    """The whole way a user takes, except that the code goes to a test receiver and not into the notification."""
+    subprocess.run(["adb", "logcat", "-c"])
+    adb("settings", "put", "global", "development_settings_enabled", "1")
+    adb("settings", "put", "global", "adb_wifi_enabled", "1")
+    shown = screen("com.android.systemui")
+    if "Allow" in shown:
+        tap(shown, "Allow")
+    time.sleep(2)
+    adb("am", "start", "-W", "-f", "0x10008000", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+        "--es", ":settings:fragment_args_key", "toggle_adb_wireless")
+    settings = "com.android.settings"
+    for _ in range(12):
+        shown = screen(settings)
+        if "Wireless debugging" in shown:
+            break
+        adb("input", "swipe", "300", "900", "300", "400", "400")
+    tap(shown, "Wireless debugging")
+    time.sleep(2)
+    shown = screen(settings)
+    tap(shown, "Pair device with pairing code")
+    time.sleep(3)
+    shown = screen(settings)
+    code = next((t for t in shown if re.fullmatch(r"\d{6}", t)), None)
+    if code is None:
+        return f"no code on screen: {list(shown)}, adb_wifi_enabled={adb('settings', 'get', 'global', 'adb_wifi_enabled')}"
+    adb("am", "broadcast", "-n", f"{PKG}/.PairTestReceiver", "--es", "code", code)
+    state = wait_for_echo("paired", 60)
+    if state and state.startswith("ON"):
+        return None
+    log = subprocess.run("adb logcat -d | grep -iE 'Direct|adbd|AdbDebugging|conscrypt' | tail -25", shell=True, capture_output=True, text=True).stdout
+    return f"{state}\nscreen: {list(shown)}\n{log}\n{server_log()}"
+
+
+total += 1
+try:
+    problem = pair()
+except Exception as e:
+    problem = f"{type(e).__name__}: {e}"
+print(("FAIL " if problem else "ok   ") + "pairing with wireless debugging")
+if problem:
+    failures.append("pairing")
+    annotate("error", f"e2e API {API} - pairing with wireless debugging", problem)
 
 if adb("settings", "get", "secure", "default_input_method") != ime:
     failures.append("input method changed")

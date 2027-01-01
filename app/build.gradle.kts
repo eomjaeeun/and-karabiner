@@ -20,7 +20,12 @@ android {
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.$versionCode"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
+
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+    // direct/Server.kt loads the library by its path, so it has to exist as a file.
+    packaging { jniLibs { useLegacyPackaging = true } }
 
     signingConfigs {
         if (keystore != null) create("release") {
@@ -59,6 +64,8 @@ kotlin {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":adb"))
+    implementation("org.conscrypt:conscrypt-android:2.5.3")
     implementation(platform("androidx.compose:compose-bom:2025.08.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.10.1")

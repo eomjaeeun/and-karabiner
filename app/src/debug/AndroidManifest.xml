@@ -2,5 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity android:name=".EchoActivity" android:exported="true" />
+        <receiver android:name=".PairTestReceiver" android:exported="true" />
     </application>
 </manifest>

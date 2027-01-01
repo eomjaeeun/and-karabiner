@@ -115,6 +115,13 @@ class Engine(
     private var repeating: Key? = null
     private var cancelRepeat: (() -> Unit)? = null
 
+    /** The modifiers that should be down right now as far as the system is concerned; leaves out lazy ones not used yet. */
+    val outputFlags: Set<Flag>
+        get() {
+            val unused = matches.mapNotNull { it.heldModifiers }.filter { !it.announced }.flatMap { it.flags }
+            return currentFlags().filterTo(HashSet()) { f -> f !in unused || flagCounts[f.ordinal] > unused.count { it == f } }
+        }
+
     fun variable(name: String): Value = variables[name] ?: Value.UNSET
 
     /** Returns true when the original event must not reach the app. */

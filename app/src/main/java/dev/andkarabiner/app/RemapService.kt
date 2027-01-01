@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.andkarabiner.app.direct.Direct
 import dev.andkarabiner.engine.ConfigParser
 import dev.andkarabiner.engine.DeviceInfo
 import dev.andkarabiner.engine.Engine
@@ -54,6 +55,8 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
         getSystemService(InputManager::class.java).registerInputDeviceListener(this, handler)
         refreshConnected()
         running = true
+        Direct.init(this)
+        Direct.resume()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -67,6 +70,7 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val device = InputDevice.getDevice(event.deviceId)
+        if (device != null && Keyboards.isOurs(device)) return false
         if (device == null || !Keyboards.isExternalKeyboard(device)) return skip(event, device, "not an external keyboard")
         val settings = Store.settings
         if (!settings.enabled) return skip(event, device, "remapping is switched off")
@@ -124,6 +128,7 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
 
     private fun refreshConnected() {
         connected = Keyboards.connected().map { DeviceInfo(it.vendorId, it.productId) }
+        Direct.keyboardsChanged()
     }
 
     override fun onInputDeviceAdded(deviceId: Int) = refreshConnected()
@@ -139,7 +144,9 @@ class RemapService : AccessibilityService(), InputManager.InputDeviceListener {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val name = event.packageName?.toString() ?: return
         // Overlays such as the notification shade or a keyboard are not the app in front.
-        if (packageManager.getLaunchIntentForPackage(name) != null) frontmost = name
+        if (packageManager.getLaunchIntentForPackage(name) == null) return
+        frontmost = name
+        Direct.setFrontmost(name)
     }
 
     override fun onInterrupt() = Unit

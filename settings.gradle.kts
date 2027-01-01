@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "andkarabiner"
-include(":engine", ":app")
+include(":engine", ":adb", ":app")
