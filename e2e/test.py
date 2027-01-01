@@ -16,7 +16,7 @@ import traceback
 
 PKG = "dev.andkarabiner.app"
 SERVICE = f"{PKG}/{PKG}.RemapService"
-SCAN = dict(tab=15, caps=58, shift=42, a=30, b=48, c=46, h=35, i=23, j=36, k=37, l=38, cmd=125, m=50, n=49, v=47, z=44, x=45, q=16)
+SCAN = dict(esc=1, tab=15, caps=58, shift=42, a=30, b=48, c=46, h=35, i=23, j=36, k=37, l=38, cmd=125, m=50, n=49, v=47, z=44, x=45, q=16)
 
 
 def annotate(level, title, text):
@@ -264,7 +264,14 @@ case("direct: tab layer", usb, "a b +tab j l i k -tab",
      both(has(*tapped("DPAD_LEFT"), *tapped("DPAD_RIGHT"), *tapped("DPAD_UP"), *tapped("DPAD_DOWN")), lacks("TAB", "I", "J", "K", "L"), text_is("ab")))
 case("direct: order of letters and arrows", usb, "a b +tab j -tab c", text_is("acb"))
 case("direct: arrow repeat", usb, "+tab +j 1000 -j -tab", repeats("DPAD_LEFT"))
-case("direct: caps alone", usb, "caps a", both(has(*tapped("ESCAPE")), text_is("a")))
+# Here Escape goes through the keyboard app like on any real keyboard, and Gboard on Android 13 may keep the press to
+# itself. So first see what becomes of the real key; the release always arrives.
+seen = []
+case("direct: real escape key", usb, "esc a", lambda keys, text: seen.append(keys) or text_is("a")(keys, text))
+annotate("notice", f"e2e API {API} - real escape key", str(seen[-1]))
+case("direct: caps alone", usb, "caps a",
+     lambda keys, text: seen.append(keys) or both(has("ESCAPE up []"), lacks("CAPS_LOCK"), text_is("a"))(keys, text))
+annotate("notice", f"e2e API {API} - caps alone", str(seen[-1]))
 case("direct: caps + a, c, v copies and pastes", usb, "a b 300 +caps a c -caps 300 +tab l -tab 300 +caps v -caps 500", text_is("abab"))
 case("direct: fast typing", usb, "a b c a b c a b c a b c a b c", text_is("abc" * 5))
 rule = {"rules": [{"description": "cmd", "manipulators": [{
@@ -338,7 +345,7 @@ def pair():
                 # It may still be moving.
                 time.sleep(1)
                 return screen(settings)
-            adb("input", "swipe", *map(str, (width // 2, height * 3 // 4, width // 2, height * 2 // 5, 600)))
+            adb("input", "swipe", *map(str, (width // 2, height * 4 // 5, width // 2, height // 4, 400)))
         raise RuntimeError(f"no {label!r} on screen: {list(shown)}, focus: " + adb("dumpsys window | grep mCurrentFocus", check=False))
 
     if "DISABLED" in adb("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS", check=False).upper():
