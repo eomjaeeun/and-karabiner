@@ -28,8 +28,12 @@ import org.json.JSONObject
 /** Starts [Server] in the background, in a session of its own so that it outlives the connection, replacing an older one. */
 fun serverCommand(packageName: String, apk: String, library: String, port: Int, token: String): String {
     val name = "andkarabiner-$packageName-server"
-    return "pkill -f '^$name'; CLASSPATH='$apk' setsid app_process /system/bin --nice-name=$name " +
-        "dev.andkarabiner.app.direct.Server $packageName '$apk' '$library' $port $token </dev/null >${serverLog(packageName)} 2>&1 &"
+    val log = serverLog(packageName)
+    // The terminal this runs in hangs up as soon as the command ends, which would take a server with it that has not
+    // got its own session yet. So ignore that signal, and wait for the server to say that it is ready.
+    return "pkill -f '^$name'; rm -f $log; trap '' HUP; CLASSPATH='$apk' setsid app_process /system/bin --nice-name=$name " +
+        "dev.andkarabiner.app.direct.Server $packageName '$apk' '$library' $port $token </dev/null >$log 2>&1 & " +
+        "i=0; while [ \$i -lt 20 ] && ! grep -qs '^ready' $log; do sleep 0.5; i=\$((i+1)); done"
 }
 
 fun serverLog(packageName: String) = "/data/local/tmp/andkarabiner-$packageName.log"

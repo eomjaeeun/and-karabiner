@@ -341,6 +341,13 @@ def pair():
             adb("input", "swipe", *map(str, (width // 2, height * 3 // 4, width // 2, height * 2 // 5, 600)))
         raise RuntimeError(f"no {label!r} on screen: {list(shown)}, focus: " + adb("dumpsys window | grep mCurrentFocus", check=False))
 
+    if "DISABLED" in adb("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS", check=False).upper():
+        # As on a real phone: tap the build number seven times.
+        adb("am", "start", "-W", "-a", "android.settings.DEVICE_INFO_SETTINGS")
+        x, y = scroll_to("Build number")["Build number"]
+        for _ in range(8):
+            adb("input", "tap", str(x), str(y))
+        time.sleep(2)
     started = ""
     for _ in range(3):
         started = adb("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
